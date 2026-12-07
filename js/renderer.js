@@ -456,9 +456,12 @@ void main() {
         }
         let nx = L ? L.nx : 0, ny = L ? L.ny : 0;
         const lx = L ? L.px : 0, ly = L ? L.py : 0;
-        if (L) {
+        if (L && anim.kind !== 'flip') {
           // The normal must point to the side the facet comes from, so that it
-          // swings up and over instead of down through the table.
+          // swings up and over instead of down through the table. A flip is
+          // different: the whole model turns about one axis, so every facet
+          // has to keep the same direction or the two halves would swing
+          // towards each other instead of turning over together.
           const sx = a * cen[0] + b * cen[1] + tx - lx, sy = c * cen[0] + d * cen[1] + ty - ly;
           if (sx * nx + sy * ny > 0) { nx = -nx; ny = -ny; }
         }
