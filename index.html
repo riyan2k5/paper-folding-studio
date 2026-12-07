@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kami — paper folding studio</title>
+<meta name="description" content="Fold a square of paper with your mouse, unfold it again, and watch the creases stay.">
+<meta name="theme-color" content="#14181b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d9412f'/%3E%3Cpath d='M7 7h18v18H7z' fill='%23f6f1e6'/%3E%3Cpath d='M25 7 15 17l10 8z' fill='%23d9412f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="scene" aria-label="A square sheet of paper on a cutting mat. Drag the paper to fold it."></canvas>
+<svg id="overlay" aria-hidden="true"></svg>
+
+<div id="nogl" hidden>
+  <div class="nogl-card">
+    <h1>Kami needs WebGL 2</h1>
+    <p>This browser could not start WebGL 2, which the paper renderer relies on. Try a current version of Chrome, Edge, Firefox or Safari, and make sure hardware acceleration is switched on.</p>
+  </div>
+</div>
+
+<header class="bar">
+  <div class="brand" aria-label="Kami, paper folding studio">
+    <span class="seal" aria-hidden="true">紙</span>
+    <span class="brand-text">
+      <strong>KAMI</strong>
+      <small>paper folding studio</small>
+    </span>
+  </div>
+
+  <div class="panel toolbar" role="toolbar" aria-label="Paper">
+    <button class="icon-btn" data-act="undo" data-tip="Undo" aria-label="Undo">
+      <svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+    </button>
+    <button class="icon-btn" data-act="redo" data-tip="Redo" aria-label="Redo">
+      <svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="icon-btn" data-act="unfold" data-tip="Unfold last fold" aria-label="Unfold last fold">
+      <svg viewBox="0 0 24 24"><path d="M5 20V5h9l5 5v10z"/><path d="M14 10 20 4"/><path d="M15 4h5v5"/></svg>
+    </button>
+    <button class="icon-btn" data-act="unfold-all" data-tip="Unfold all" aria-label="Unfold all">
+      <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="m6 16 6-6 6 6"/><path d="m6 10 6-6 6 6"/></svg>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="icon-btn" data-act="flip" data-tip="Turn the paper over" aria-label="Turn the paper over">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8"/><path d="M20 4v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 16"/><path d="M4 20v-4h4"/></svg>
+    </button>
+    <button class="icon-btn" data-act="reset" data-tip="New sheet" aria-label="New sheet">
+      <svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9.5 14.5h5M12 12v5"/></svg>
+    </button>
+  </div>
+
+  <div class="panel tools" role="toolbar" aria-label="View and aids">
+    <button class="icon-btn" data-act="view" data-tip="Top view" aria-label="Toggle top view">
+      <svg viewBox="0 0 24 24" class="i-top"><rect x="5" y="5" width="14" height="14" rx="1.5"/><circle cx="12" cy="12" r="1.6"/></svg>
+      <svg viewBox="0 0 24 24" class="i-persp"><path d="M3 15.5 12 9l9 6.5-9 6.5z"/><path d="M3 15.5V12l9-6.5 9 6.5v3.5"/></svg>
+    </button>
+    <button class="icon-btn" data-act="snap" data-tip="Snap to points" aria-label="Snap to points" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/></svg>
+    </button>
+    <button class="icon-btn" data-act="grid" data-tip="Snap to grid" aria-label="Snap to grid" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 10h16M4 15h16M10 4v16M15 4v16"/></svg>
+    </button>
+    <button class="icon-btn" data-act="diagram" data-tip="Show crease diagram" aria-label="Show crease diagram" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M4 12h3M9.5 12h3M15 12h5"/><path d="M12 4v3M12 9.5v3M12 15v5"/><path d="M5 19 19 5"/></svg>
+    </button>
+    <button class="icon-btn" data-act="pattern" data-tip="Crease pattern" aria-label="Crease pattern">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 20 20 4M4 4l16 16M12 4v16"/></svg>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="icon-btn" data-act="sound" data-tip="Sound" aria-label="Sound" aria-pressed="true">
+      <svg viewBox="0 0 24 24" class="i-on"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+      <svg viewBox="0 0 24 24" class="i-off"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+    </button>
+    <button class="icon-btn" data-act="help" data-tip="Help" aria-label="Help">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9"/><path d="M12 17h.01"/></svg>
+    </button>
+  </div>
+</header>
+
+<aside class="panel steps" id="steps" aria-label="Folds">
+  <div class="panel-head">
+    <h2>Folds</h2>
+    <span class="count" id="fold-count">0</span>
+  </div>
+  <ol class="step-list" id="step-list"></ol>
+  <p class="empty" id="steps-empty">No folds yet.<br>Drag the paper to make one.</p>
+  <div class="examples">
+    <span class="examples-label">Watch an example</span>
+    <div class="chips" id="examples"></div>
+  </div>
+  <button class="panel-foot" data-act="pattern">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 20 20 4M4 4l16 16"/></svg>
+    Crease pattern
+  </button>
+</aside>
+
+<div class="panel palette" role="radiogroup" aria-label="Paper colour">
+  <span class="palette-label">Paper</span>
+  <div class="swatches" id="swatches"></div>
+</div>
+
+<div class="hint" id="hint" role="status">
+  <span class="hint-dot" aria-hidden="true"></span>
+  <span id="hint-text">Drag the paper to fold · drag a flap back to unfold</span>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<div class="modal" id="pattern" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pattern-title">
+    <div class="modal-head">
+      <h2 id="pattern-title">Crease pattern</h2>
+      <button class="icon-btn" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="pattern-body">
+      <div class="pattern-sheet" id="pattern-sheet"></div>
+      <div class="pattern-side">
+        <dl class="stats" id="pattern-stats"></dl>
+        <ul class="legend">
+          <li><span class="swatch-line valley"></span>Valley fold</li>
+          <li><span class="swatch-line mountain"></span>Mountain fold</li>
+        </ul>
+        <div class="modal-actions">
+          <button class="btn" id="pattern-download">Download SVG</button>
+          <button class="btn ghost" id="pattern-unfold">Unfold all</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="help" hidden>
+  <div class="modal-card narrow" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-head">
+      <h2 id="help-title">How to fold</h2>
+      <button class="icon-btn" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="help-body">
+      <ul class="help-list">
+        <li><b>Fold</b><span>Grab any point of the paper and drag. The crease runs between where you grabbed and where you let go, so the grabbed point lands under the cursor.</span></li>
+        <li><b>Unfold</b><span>Grab a flap and drag it back the way it came. The crease stays. A flap pinned under another fold has to wait until that one is opened. Hold <kbd>Shift</kbd> while dragging to fold every layer instead of opening the flap.</span></li>
+        <li><b>Precision</b><span>Points snap to corners, edge midpoints and mirror images across existing creases. Turn on the grid to snap to quarter marks instead.</span></li>
+        <li><b>Look around</b><span>Drag the mat (or right-drag anywhere) to orbit, scroll to zoom, double-click the mat to switch between top and perspective view.</span></li>
+      </ul>
+      <h3>Keys</h3>
+      <dl class="keys">
+        <div><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Undo</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></dt><dd>Redo</dd></div>
+        <div><dt><kbd>U</kbd></dt><dd>Unfold last fold</dd></div>
+        <div><dt><kbd>Shift</kbd><kbd>U</kbd></dt><dd>Unfold all</dd></div>
+        <div><dt><kbd>F</kbd></dt><dd>Turn the paper over</dd></div>
+        <div><dt><kbd>T</kbd></dt><dd>Top / perspective view</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd>Crease diagram</dd></div>
+        <div><dt><kbd>P</kbd></dt><dd>Crease pattern</dd></div>
+        <div><dt><kbd>S</kbd> <kbd>G</kbd></dt><dd>Snap to points / grid</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Cancel a drag</dd></div>
+      </dl>
+    </div>
+  </div>
+</div>
+
+<script src="js/geom.js"></script>
+<script src="js/model.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
